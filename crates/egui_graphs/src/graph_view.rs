@@ -9,7 +9,6 @@ use crate::{
 };
 
 use egui::{Id, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
-use instant::Instant;
 
 use petgraph::{graph::EdgeIndex, stable_graph::DefaultIx};
 use petgraph::{graph::IndexType, Directed};
@@ -43,14 +42,14 @@ where
     let mut state = get_layout_state::<S>(ui, id.clone());
     let token = pre_toggle(&mut state);
     let mut layout = L::from_state(state);
-    let start = Instant::now();
+    // let start = Instant::now();
     let mut done = 0u32;
     while done < target_steps {
-        if let Some(ms) = budget_millis {
-            if start.elapsed().as_millis() as u64 >= ms {
-                break;
-            }
-        }
+        // if let Some(ms) = budget_millis {
+        //     if start.elapsed().as_millis() as u64 >= ms {
+        //         break;
+        //     }
+        // }
         layout.next(g, ui);
         done += 1;
     }
@@ -93,7 +92,7 @@ where
     let token = pre_toggle(&mut state);
     let mut layout = L::from_state(state);
 
-    let start = Instant::now();
+    // let start = Instant::now();
     let mut steps_done = 0u32;
     let mut last_avg = f32::INFINITY;
     let indices: Vec<_> = g.g().node_indices().collect();
@@ -105,11 +104,11 @@ where
     );
 
     while steps_done < max_steps {
-        if let Some(ms) = budget_millis {
-            if start.elapsed().as_millis() as u64 >= ms {
-                break;
-            }
-        }
+        // if let Some(ms) = budget_millis {
+        //     if start.elapsed().as_millis() as u64 >= ms {
+        //         break;
+        //     }
+        // }
         layout.next(g, ui);
         steps_done += 1;
 
@@ -273,9 +272,9 @@ where
 {
     fn ui(self, ui: &mut Ui) -> Response {
         // Measure layout step time
-        let t0 = Instant::now();
+        // let t0 = Instant::now();
         self.sync_layout(ui);
-        let step_ms = t0.elapsed().as_secs_f32() * 1000.0;
+        // let step_ms = t0.elapsed().as_secs_f32() * 1000.0;
 
         // Compute effective interactions once per frame
         let eff = self.effective();
@@ -304,7 +303,7 @@ where
         self.handle_click(&resp, &mut view.frame, eff);
 
         // Measure draw time (exclude layout step): start after layout, stop after draw
-        let t_draw0 = Instant::now();
+        // let t_draw0 = Instant::now();
         // Use a draw-time metadata adjusted to screen coordinates by adding the widget's top-left offset.
         let mut meta_draw = view.frame.clone();
         meta_draw.pan += resp.rect.left_top().to_vec2();
@@ -320,10 +319,10 @@ where
             },
         )
         .draw();
-        let draw_ms = t_draw0.elapsed().as_secs_f32() * 1000.0;
+        // let draw_ms = t_draw0.elapsed().as_secs_f32() * 1000.0;
 
-        view.frame.last_step_time_ms = step_ms;
-        view.frame.last_draw_time_ms = draw_ms;
+        // view.frame.last_step_time_ms = step_ms;
+        // view.frame.last_draw_time_ms = draw_ms;
 
         // Mark end of first frame for this instance
         view.instance.first_frame_pending = false;
