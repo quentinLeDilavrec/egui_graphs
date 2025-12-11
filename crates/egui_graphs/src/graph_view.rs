@@ -999,7 +999,12 @@ where
             if delta == 1. {
                 return;
             }
-
+            let Some(hover_pos) = i.pointer.hover_pos() else {
+                return;
+            };
+            if !resp.rect.contains(hover_pos) {
+                return;
+            }
             let step = self.settings_navigation.zoom_speed * (delta - 1.).signum();
             let local_center = i.pointer.hover_pos().map(|p| self.local_pos(resp, p));
             // Use a local rect (origin at 0,0) for zoom center math.
