@@ -80,6 +80,23 @@ impl<E: ExtrasTuple> ForceAlgorithm for FruchtermanReingoldWithExtras<E> {
         if g.node_count() == 0 || !self.state.base.is_running {
             return;
         }
+
+        if self.state.step_count() <= 0 {
+            const SPAWN_SIZE: f32 = 10.;
+            use rand::Rng;
+            let mut rng = rand::rng();
+            for node in g.g_mut().node_weights_mut() {
+                node.set_location(egui::Pos2::new(
+                    rng.random_range(0. ..SPAWN_SIZE),
+                    rng.random_range(0. ..SPAWN_SIZE),
+                ));
+                let props = node.props().clone();
+                node.display_mut().update(&props);
+            }
+            self.state.inc_step_count();
+            return;
+        }
+
         let base = &self.state.base;
         let area_rect = view;
         let Some(k) = prepare_constants(view, g.node_count(), base.k_scale) else {
