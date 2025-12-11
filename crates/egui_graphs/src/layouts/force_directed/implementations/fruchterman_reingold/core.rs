@@ -32,7 +32,7 @@ impl Default for FruchtermanReingoldState {
             epsilon: 1e-3,
             damping: 0.3,
             max_step: 10.0,
-            k_scale: 1.0,
+            k_scale: 0.5,
             c_attract: 1.0,
             c_repulse: 1.0,
             last_avg_displacement: None,
@@ -131,9 +131,29 @@ impl ForceAlgorithm for FruchtermanReingold {
             return;
         }
 
+        if self.state.step_count() <= 100 {
+            const SPAWN_SIZE: f32 = 250.;
+            use rand::Rng;
+            let mut rng = rand::rng();
+            for node in g.g_mut().node_weights_mut() {
+                node.set_location(egui::Pos2::new(
+                    rng.random_range(0. ..SPAWN_SIZE),
+                    rng.random_range(0. ..SPAWN_SIZE),
+                ));
+                let props = node.props().clone();
+                node.display_mut().update(&props);
+            }
+            self.state.inc_step_count();
+            return;
+        }
+
         let params = &self.state;
         // Always compute k from the viewport area for stability and simplicity.
-        let Some(k) = prepare_constants(view, g.node_count(), params.k_scale) else {
+        let Some(k) = prepare_constants(
+            view,
+            g.node_count() / g.edge_count().ilog10() as usize,
+            params.k_scale,
+        ) else {
             return;
         };
 
@@ -210,11 +230,53 @@ pub(crate) fn compute_repulsion<N, E, Ty, Ix, Dn, De>(
     for i in 0..indices.len() {
         for j in (i + 1)..indices.len() {
             let (idx_i, idx_j) = (indices[i], indices[j]);
-            let delta = g.g().node_weight(idx_i).unwrap().location()
-                - g.g().node_weight(idx_j).unwrap().location();
-            let distance = delta.length().max(epsilon);
-            let force = c_repulse * (k * k) / distance;
-            let dir = delta / distance;
+            let node_i = g.g().node_weight(idx_i).unwrap();
+            let node_j = g.g().node_weight(idx_j).unwrap();
+            let loc_i = node_i.location();
+            let loc_j = node_j.location();
+
+            // center-based direction & distance
+            let delta_centers = loc_i - loc_j;
+            let center_d = delta_centers.length();
+            if center_d == 0.0 {
+                continue;
+            }
+            let dir_center = delta_centers / center_d;
+
+            // shape-based direction & distance
+            let boundary_i = node_i.display().closest_boundary_point(-dir_center);
+            let boundary_j = node_j.display().closest_boundary_point(dir_center);
+            let delta_bound = boundary_i - boundary_j;
+            let shape_d = delta_bound.length();
+            let dir_shape = if shape_d > 0.0 {
+                delta_bound / shape_d
+            } else {
+                dir_center
+            };
+
+            let alignment = dir_center.dot(dir_shape);
+
+            let w = alignment.max(0.0); // shape influence falls off smoothly
+
+            // effective distance with continuous interpolation
+            let mut effective_d = w * shape_d + (1.0 - w) * center_d;
+            effective_d = effective_d.max(epsilon);
+
+            // repulsion
+            let mut force = c_repulse * (k * k) / effective_d;
+
+            // continuous collision boost if overlapping
+            let penetration = (center_d - shape_d).max(0.0);
+            if penetration > 0.0 {
+                let overlap_boost = c_repulse * k * w * (penetration / center_d);
+                force += overlap_boost;
+            }
+
+            let dir = if alignment > 0.5 {
+                dir_shape
+            } else {
+                dir_center
+            };
             disp[i] += dir * force;
             disp[j] -= dir * force;
         }
@@ -237,10 +299,32 @@ pub(crate) fn compute_attraction<N, E, Ty, Ix, Dn, De>(
     De: DisplayEdge<N, E, Ty, Ix, Dn>,
 {
     for (vec_pos, &idx) in indices.iter().enumerate() {
-        let loc = g.g().node_weight(idx).unwrap().location();
+        let start = g.g().node_weight(idx).unwrap();
+        let start_loc = start.location();
         for nbr in g.g().neighbors_undirected(idx) {
-            let delta = g.g().node_weight(nbr).unwrap().location() - loc;
-            let distance = delta.length().max(epsilon);
+            let end = g.g().node_weight(nbr).unwrap();
+            let end_loc = end.location();
+
+            // center-to-center direction vector
+            let delta_centers = end_loc - start_loc;
+            if delta_centers == Vec2::ZERO {
+                continue;
+            }
+            let dir = delta_centers.normalized();
+
+            // compute boundary points
+            let start_bound = start.display().closest_boundary_point(dir);
+            let end_bound = end.display().closest_boundary_point(-dir);
+
+            // compute delta between boundary points
+            let delta = end_bound - start_bound;
+            let mut distance = delta.length();
+
+            // avoid too large forces
+            distance = distance.max(epsilon);
+            // reduce overlapping between nodes,
+            distance = distance.min(delta_centers.length());
+
             let force = c_attract * (distance * distance) / k;
             disp[vec_pos] += (delta / distance) * force;
         }
