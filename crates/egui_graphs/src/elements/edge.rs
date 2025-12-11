@@ -80,7 +80,7 @@ impl<
         self.id.unwrap()
     }
 
-    pub(crate) fn set_id(&mut self, id: EdgeIndex<Ix>) {
+    pub fn set_id(&mut self, id: EdgeIndex<Ix>) {
         self.id = Some(id);
     }
 

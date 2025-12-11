@@ -183,13 +183,13 @@ impl SettingsNavigation {
 /// `SettingsStyle` stores settings for the style of the graph.
 #[derive(Clone, Default)]
 pub struct SettingsStyle {
-    pub(crate) labels_always: bool,
+    pub labels_always: bool,
     // Optional user-provided hook to override node stroke (outline) styling.
     // Signature: `(selected, dragged, node_color, current_stroke, egui_style) -> new Stroke`.
-    pub(crate) node_stroke_hook: Option<NodeStrokeHook>,
+    pub node_stroke_hook: Option<NodeStrokeHook>,
     // Optional user-provided hook to override edge stroke styling.
     // Signature: `(selected, order, current_stroke, egui_style) -> new Stroke`.
-    pub(crate) edge_stroke_hook: Option<EdgeStrokeHook>,
+    pub edge_stroke_hook: Option<EdgeStrokeHook>,
 }
 
 impl core::fmt::Debug for SettingsStyle {

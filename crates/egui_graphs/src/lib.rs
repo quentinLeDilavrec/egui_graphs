@@ -22,7 +22,7 @@ pub use helpers::{
 };
 
 pub use layouts::force_directed::{
-    CenterGravity, CenterGravityParams, Extra, ForceAlgorithm,
+    extras::ExtraForce, CenterGravity, CenterGravityParams, Extra, ForceAlgorithm,
     ForceDirected as LayoutForceDirected, FruchtermanReingold, FruchtermanReingoldState,
     FruchtermanReingoldWithCenterGravity, FruchtermanReingoldWithCenterGravityState,
     FruchtermanReingoldWithExtras, FruchtermanReingoldWithExtrasState,

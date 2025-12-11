@@ -141,7 +141,7 @@ where
         self.id.unwrap()
     }
 
-    pub(crate) fn set_id(&mut self, id: NodeIndex<Ix>) {
+    pub fn set_id(&mut self, id: NodeIndex<Ix>) {
         self.id = Some(id);
     }
 
