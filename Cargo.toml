@@ -4,6 +4,9 @@ members = [
   "crates/demo-core",
   "crates/demo-web",
 ]
+default-members = [
+  "crates/egui_graphs",
+]
 resolver = "2"
 
 [workspace.package]
@@ -39,7 +42,6 @@ egui_extras = { version = "0.32", default-features = false }
 petgraph = { version = "0.8", default-features = false }
 serde = "1.0"
 serde_json = "1.0"
-# instant = "0.1"
 rand = "0.9"
 crossbeam = "0.8"
 bevy = "0.16"

@@ -20,7 +20,7 @@ petgraph = { workspace = true, default-features = false, features = [
   "matrix_graph",
 ] }
 rand.workspace = true
-instant.workspace = true
+instant = { version = "0.1", optional = true }
 crossbeam = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
@@ -49,4 +49,4 @@ web-sys = { version = "0.3", features = [
 
 [features]
 # Enable events in this demo and pull in crossbeam for native channels
-events = ["egui_graphs/events", "dep:crossbeam"]
+events = ["egui_graphs/events", "dep:crossbeam", "instant"]
